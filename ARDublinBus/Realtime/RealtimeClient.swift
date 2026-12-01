@@ -4,7 +4,7 @@ import Foundation
 struct RealtimeSnapshot: Sendable {
     let feedTimestamp: Date?
     let fetchedAt: Date
-    private let updatesByTripID: [String: [GTFSRTripUpdate]]
+    private let updates: LiveTripIndex<GTFSRTripUpdate>
     /// Trips that are not in the static schedule (`ADDED`).
     let addedTrips: [GTFSRTripUpdate]
 
@@ -12,31 +12,30 @@ struct RealtimeSnapshot: Sendable {
         self.fetchedAt = fetchedAt
         feedTimestamp = feed.header?.timestamp.map { Date(timeIntervalSince1970: TimeInterval($0.value)) }
 
-        var byTrip: [String: [GTFSRTripUpdate]] = [:]
+        var index = LiveTripIndex<GTFSRTripUpdate>()
         var added: [GTFSRTripUpdate] = []
         for entity in feed.entity ?? [] where entity.isDeleted != true {
             guard let update = entity.tripUpdate else { continue }
             if update.trip.scheduleRelationship == .added {
                 added.append(update)
-            } else if let tripID = update.trip.tripID {
-                byTrip[tripID, default: []].append(update)
+            } else {
+                index.add(update, trip: update.trip)
             }
         }
-        updatesByTripID = byTrip
+        updates = index
         addedTrips = added
     }
 
     /// The update for a scheduled trip on a given service day. Updates without a
     /// `start_date` match any day.
-    func update(forTripID tripID: String, serviceDate: GTFSDate) -> GTFSRTripUpdate? {
-        guard let updates = updatesByTripID[tripID] else { return nil }
-        return updates.first { update in
+    func update(for trip: TimetableTrip, serviceDate: GTFSDate) -> GTFSRTripUpdate? {
+        updates.entries(for: trip).first { update in
             guard let raw = update.trip.startDate, let date = GTFSDate(string: raw) else { return true }
             return date == serviceDate
         }
     }
 
-    var tripCount: Int { updatesByTripID.count + addedTrips.count }
+    var tripCount: Int { updates.tripCount + addedTrips.count }
 }
 
 /// One bus's last reported position.
@@ -57,17 +56,21 @@ struct VehiclePosition: Identifiable, Sendable, Equatable {
 struct VehicleSnapshot: Sendable {
     let feedTimestamp: Date?
     let fetchedAt: Date
-    private let positionsByTripID: [String: [(startDate: GTFSDate?, position: VehiclePosition)]]
+    private struct Entry: Sendable {
+        let startDate: GTFSDate?
+        let position: VehiclePosition
+    }
+    private let positions: LiveTripIndex<Entry>
 
     init(feed: GTFSRFeedMessage, fetchedAt: Date = .now) {
         self.fetchedAt = fetchedAt
         feedTimestamp = feed.header?.timestamp.map { Date(timeIntervalSince1970: TimeInterval($0.value)) }
 
-        var byTrip: [String: [(startDate: GTFSDate?, position: VehiclePosition)]] = [:]
+        var index = LiveTripIndex<Entry>()
         for entity in feed.entity ?? [] where entity.isDeleted != true {
             guard let vehicle = entity.vehicle, let tripID = vehicle.trip?.tripID, let position = vehicle.position,
                   position.latitude != 0 || position.longitude != 0 else { continue }
-            byTrip[tripID, default: []].append((
+            index.add(Entry(
                 startDate: vehicle.trip?.startDate.flatMap(GTFSDate.init(string:)),
                 position: VehiclePosition(
                     tripID: tripID,
@@ -77,23 +80,25 @@ struct VehicleSnapshot: Sendable {
                     timestamp: vehicle.timestamp.map { Date(timeIntervalSince1970: TimeInterval($0.value)) },
                     vehicleID: vehicle.vehicle?.id
                 )
-            ))
+            ), trip: vehicle.trip)
         }
-        positionsByTripID = byTrip
+        positions = index
     }
 
     /// The bus running a scheduled trip on a given service day. Positions without a
     /// `start_date` match any day.
-    func position(forTripID tripID: String, serviceDate: GTFSDate) -> VehiclePosition? {
-        positionsByTripID[tripID]?.first { $0.startDate == nil || $0.startDate == serviceDate }?.position
+    func position(for trip: TimetableTrip, serviceDate: GTFSDate) -> VehiclePosition? {
+        positions.entries(for: trip).first { $0.startDate == nil || $0.startDate == serviceDate }?.position
     }
 
-    /// Every bus running one of `tripIDs`, on any day.
-    func positions(forTripIDs tripIDs: Set<String>) -> [VehiclePosition] {
-        tripIDs.flatMap { positionsByTripID[$0]?.map(\.position) ?? [] }
+    /// Every bus running one of `trips`, on any day. A bus is listed once even when it matches
+    /// several timetable trips (the same trip number in two timetable versions).
+    func positions(for trips: some Sequence<TimetableTrip>) -> [VehiclePosition] {
+        var seen: Set<String> = []
+        return trips.flatMap { positions.entries(for: $0).map(\.position) }.filter { seen.insert($0.id).inserted }
     }
 
-    var vehicleCount: Int { positionsByTripID.values.reduce(0) { $0 + $1.count } }
+    var vehicleCount: Int { positions.entryCount }
 }
 
 enum RealtimeError: LocalizedError, Equatable {

@@ -178,11 +178,11 @@ actor DepartureService {
         return details
     }
 
-    /// The buses running `tripIDs` right now, for the line screen's map. `nil` when positions
+    /// The buses running `trips` right now, for the line screen's map. `nil` when positions
     /// are unavailable.
-    func vehicles(forTripIDs tripIDs: Set<String>, now: Date = .now) async -> [VehiclePosition]? {
+    func vehicles(for trips: Set<TimetableTrip>, now: Date = .now) async -> [VehiclePosition]? {
         guard let snapshot = await vehicleSnapshot(now: now) else { return nil }
-        return snapshot.positions(forTripIDs: tripIDs).filter { position in
+        return snapshot.positions(for: trips).filter { position in
             let measured = position.timestamp ?? snapshot.feedTimestamp ?? snapshot.fetchedAt
             return now.timeIntervalSince(measured) <= TripJourney.maximumVehicleAge
         }

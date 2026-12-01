@@ -63,10 +63,10 @@ struct LineView: View {
             }
         }
         .task(id: details.flatMap(direction(in:))?.id) {
-            guard let tripIDs = details.flatMap(direction(in:))?.tripIDs else { return }
+            guard let details, let trips = direction(in: details)?.timetableTrips(routeID: details.route.id) else { return }
             vehicles = nil
             while !Task.isCancelled {
-                let positions = await model.service.vehicles(forTripIDs: tripIDs)
+                let positions = await model.service.vehicles(for: trips)
                 if !Task.isCancelled { vehicles = positions }
                 try? await Task.sleep(for: Self.refreshInterval)
             }

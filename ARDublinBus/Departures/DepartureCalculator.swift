@@ -87,7 +87,7 @@ struct DepartureCalculator {
                       scheduled <= latest.addingTimeInterval(maximumEarliness),
                       timetable.services.isActive(call.serviceID, on: serviceDate, calendar: calendar) else { continue }
 
-                let status = realtime?.update(forTripID: call.tripID, serviceDate: serviceDate)
+                let status = realtime?.update(for: call.timetableTrip, serviceDate: serviceDate)
                     .map { Self.status(of: $0, at: call, stopIDs: stopIDs) } ?? .scheduledOnly
 
                 let expected: Date

@@ -39,6 +39,8 @@ struct LineDirection: Identifiable, Sendable {
         let time: Int
         let stopID: String
         let stopSequence: Int
+        /// When the trip leaves its first stop, in seconds after the start of the service day.
+        let tripStart: Int
     }
 
     let headsign: String
@@ -53,7 +55,10 @@ struct LineDirection: Identifiable, Sendable {
 
     var id: String { headsign }
 
-    var tripIDs: Set<String> { Set(departures.map(\.tripID)) }
+    /// The trips, to find their buses in the live feed.
+    func timetableTrips(routeID: String) -> Set<TimetableTrip> {
+        Set(departures.map { TimetableTrip(tripID: $0.tripID, routeID: routeID, start: $0.tripStart) })
+    }
 
     /// The bus leaving the stop at a clock time, on one day.
     struct ScheduledDeparture: Identifiable, Hashable, Sendable {

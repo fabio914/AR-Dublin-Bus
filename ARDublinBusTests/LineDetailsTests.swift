@@ -60,7 +60,7 @@ struct LineDetailsTests {
         #expect(clareHall.shape.count == 3)
         // L6 ends here, so it isn't a departure.
         #expect(clareHall.departures.map(\.tripID) == ["L1", "L4", "L2", "L3"])
-        #expect(clareHall.tripIDs == ["L1", "L2", "L3", "L4"])
+        #expect(Set(clareHall.departures.map(\.tripID)) == ["L1", "L2", "L3", "L4"])
 
         // Without a shape, the path joins the stops.
         #expect(line.directions[1].shape.count == 3)

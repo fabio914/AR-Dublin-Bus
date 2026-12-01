@@ -157,7 +157,7 @@ final class StaticTimetable: @unchecked Sendable {
         return try withDatabase { database in
             let query = try database.prepare("""
                 SELECT t.trip_id, t.start + ps.departure_offset - ps.dwell, t.start + ps.departure_offset, ps.sequence,
-                       r.route_id, s.service_id, h.text, ps.is_last
+                       r.route_id, s.service_id, h.text, ps.is_last, t.start
                 FROM pattern_stops ps
                 JOIN trips t ON t.pattern = ps.pattern
                 JOIN routes r ON r.id = t.route
@@ -179,7 +179,7 @@ final class StaticTimetable: @unchecked Sendable {
                             tripID: query.string(0), stopID: stopID,
                             arrival: query.int(1), departure: query.int(2), stopSequence: query.int(3),
                             routeID: query.string(4), serviceID: query.string(5), headsign: query.string(6),
-                            isLastStop: query.int(7) != 0
+                            isLastStop: query.int(7) != 0, tripStart: query.optionalInt(8)
                         ))
                     }
                     query.reset()
@@ -223,7 +223,7 @@ final class StaticTimetable: @unchecked Sendable {
                 calls.append(.init(stop: stop, call: StopCall(
                     tripID: tripID, stopID: stop.id,
                     arrival: start + offset - dwell, departure: start + offset, stopSequence: sequence,
-                    routeID: routeID, serviceID: serviceID, headsign: headsign
+                    routeID: routeID, serviceID: serviceID, headsign: headsign, tripStart: start
                 )))
             }
 
@@ -360,7 +360,7 @@ final class StaticTimetable: @unchecked Sendable {
         return try withDatabase { database in
             let query = try database.prepare("""
                 SELECT t.trip_id, s.service_id, t.start + ps.departure_offset - ps.dwell, ps.sequence,
-                       ps.pattern, t.shape, h.text
+                       ps.pattern, t.shape, h.text, t.start
                 FROM pattern_stops ps
                 JOIN trips t ON t.pattern = ps.pattern
                 JOIN routes r ON r.id = t.route
@@ -376,7 +376,7 @@ final class StaticTimetable: @unchecked Sendable {
                 while try query.step() {
                     let departure = LineDirection.Departure(
                         tripID: query.string(0), serviceID: query.string(1), time: query.int(2),
-                        stopID: stopID, stopSequence: query.int(3)
+                        stopID: stopID, stopSequence: query.int(3), tripStart: query.int(7)
                     )
                     callsByHeadsign[query.string(6), default: []]
                         .append(LineCall(departure: departure, pattern: query.int(4), shape: query.optionalInt(5)))
@@ -422,7 +422,7 @@ final class StaticTimetable: @unchecked Sendable {
                 guard let first = firstCalls[pattern] ?? nil else { continue }
                 let departure = LineDirection.Departure(
                     tripID: query.string(0), serviceID: query.string(1), time: query.int(2) + first.arrival,
-                    stopID: first.stop.id, stopSequence: first.sequence
+                    stopID: first.stop.id, stopSequence: first.sequence, tripStart: query.int(2)
                 )
                 callsByHeadsign[query.string(5), default: []]
                     .append(LineCall(departure: departure, pattern: pattern, shape: query.optionalInt(4)))
