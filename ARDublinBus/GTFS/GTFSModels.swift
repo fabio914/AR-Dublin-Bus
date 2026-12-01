@@ -63,9 +63,12 @@ struct StopCall: Hashable, Sendable {
     let headsign: String
     /// The trip ends here: passengers can get off but not on.
     let isLastStop: Bool
+    /// When the trip leaves its first stop, in seconds after the start of the service day.
+    let tripStart: Int?
 
     init(tripID: String, stopID: String, arrival: Int, departure: Int, stopSequence: Int,
-         routeID: String = "", serviceID: String = "", headsign: String = "", isLastStop: Bool = false) {
+         routeID: String = "", serviceID: String = "", headsign: String = "", isLastStop: Bool = false,
+         tripStart: Int? = nil) {
         self.tripID = tripID
         self.stopID = stopID
         self.arrival = arrival
@@ -75,7 +78,11 @@ struct StopCall: Hashable, Sendable {
         self.serviceID = serviceID
         self.headsign = headsign
         self.isLastStop = isLastStop
+        self.tripStart = tripStart
     }
+
+    /// The trip, to find it in the live feeds.
+    var timetableTrip: TimetableTrip { TimetableTrip(tripID: tripID, routeID: routeID, start: tripStart) }
 }
 
 /// Identifies one run of a trip, as seen from the stop it was picked at.
@@ -102,6 +109,11 @@ struct TripDetails: Sendable {
     let calls: [Call]
     /// The route's path; empty if the feed has no shape for this trip.
     let shape: [CLLocationCoordinate2D]
+
+    /// The trip, to find it in the live feeds.
+    var timetableTrip: TimetableTrip {
+        TimetableTrip(tripID: tripID, routeID: route.id, start: calls.first?.call.tripStart)
+    }
 }
 
 /// A latitude/longitude rectangle, e.g. the visible part of a map.

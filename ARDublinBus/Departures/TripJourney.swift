@@ -59,7 +59,7 @@ struct TripJourney: Sendable {
         calendar: Calendar = Dublin.calendar
     ) -> TripJourney {
         let dayStart = reference.serviceDate.serviceDayReference(calendar: calendar)
-        let update = realtime?.update(forTripID: details.tripID, serviceDate: reference.serviceDate)
+        let update = realtime?.update(for: details.timetableTrip, serviceDate: reference.serviceDate)
 
         let stops = details.calls.map { entry -> Stop in
             let call = entry.call
@@ -92,7 +92,7 @@ struct TripJourney: Sendable {
             }
             : details.shape
 
-        let vehicle = vehicles?.position(forTripID: details.tripID, serviceDate: reference.serviceDate)
+        let vehicle = vehicles?.position(for: details.timetableTrip, serviceDate: reference.serviceDate)
             .flatMap { position -> VehiclePosition? in
                 let measured = position.timestamp ?? vehicles?.feedTimestamp ?? vehicles?.fetchedAt ?? now
                 return now.timeIntervalSince(measured) <= maximumVehicleAge ? position : nil

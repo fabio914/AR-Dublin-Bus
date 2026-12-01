@@ -67,12 +67,12 @@ struct RealtimeDecodingTests {
         let monday = GTFSDate(year: 2026, month: 11, day: 16)
 
         #expect(snapshot.feedTimestamp == Date(timeIntervalSince1970: 1_763_280_000))
-        #expect(snapshot.update(forTripID: "T1", serviceDate: monday) != nil)
+        #expect(snapshot.update(for: TimetableTrip(tripID: "T1"), serviceDate: monday) != nil)
         // T1's update is for the 16th only.
-        #expect(snapshot.update(forTripID: "T1", serviceDate: monday.adding(days: 1)) == nil)
+        #expect(snapshot.update(for: TimetableTrip(tripID: "T1"), serviceDate: monday.adding(days: 1)) == nil)
         // No start_date: applies to any day.
-        #expect(snapshot.update(forTripID: "T4", serviceDate: monday.adding(days: 3)) != nil)
-        #expect(snapshot.update(forTripID: "GONE", serviceDate: monday) == nil)
+        #expect(snapshot.update(for: TimetableTrip(tripID: "T4"), serviceDate: monday.adding(days: 3)) != nil)
+        #expect(snapshot.update(for: TimetableTrip(tripID: "GONE"), serviceDate: monday) == nil)
         #expect(snapshot.addedTrips.map(\.trip.tripID) == ["A1"])
     }
 

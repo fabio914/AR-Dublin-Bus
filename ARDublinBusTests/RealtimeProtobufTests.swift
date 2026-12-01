@@ -181,12 +181,12 @@ struct RealtimeProtobufTests {
 
         let snapshot = VehicleSnapshot(feed: feed)
         #expect(snapshot.vehicleCount == 1)
-        let found = try #require(snapshot.position(forTripID: "T1", serviceDate: GTFSDate(year: 2026, month: 11, day: 16)))
+        let found = try #require(snapshot.position(for: TimetableTrip(tripID: "T1"), serviceDate: GTFSDate(year: 2026, month: 11, day: 16)))
         #expect(found.vehicleID == "42")
         #expect(found.timestamp == Date(timeIntervalSince1970: 1_763_279_990))
         // The same trip on another day is another bus.
-        #expect(snapshot.position(forTripID: "T1", serviceDate: GTFSDate(year: 2026, month: 11, day: 17)) == nil)
-        #expect(snapshot.positions(forTripIDs: ["T1", "T4"]).map(\.tripID) == ["T1"])
+        #expect(snapshot.position(for: TimetableTrip(tripID: "T1"), serviceDate: GTFSDate(year: 2026, month: 11, day: 17)) == nil)
+        #expect(snapshot.positions(for: [TimetableTrip(tripID: "T1"), TimetableTrip(tripID: "T4")]).map(\.tripID) == ["T1"])
     }
 
     @Test func snapshotMatchesTheJSONFeed() throws {
@@ -198,8 +198,8 @@ struct RealtimeProtobufTests {
         #expect(fromProtobuf.tripCount == fromJSON.tripCount)
         #expect(fromProtobuf.addedTrips.map(\.trip.tripID) == ["A1"])
         for tripID in ["T1", "T4", "GONE"] {
-            #expect((fromProtobuf.update(forTripID: tripID, serviceDate: monday) != nil)
-                    == (fromJSON.update(forTripID: tripID, serviceDate: monday) != nil))
+            #expect((fromProtobuf.update(for: TimetableTrip(tripID: tripID), serviceDate: monday) != nil)
+                    == (fromJSON.update(for: TimetableTrip(tripID: tripID), serviceDate: monday) != nil))
         }
     }
 

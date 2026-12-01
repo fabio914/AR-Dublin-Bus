@@ -170,7 +170,7 @@ struct DepartureCalculatorTests {
 
     private func update(_ json: String) throws -> GTFSRTripUpdate {
         try #require(try snapshot(#"{"id":"x","trip_update":\#(json)}"#)
-            .update(forTripID: "T", serviceDate: GTFSDate(year: 2026, month: 1, day: 1)))
+            .update(for: TimetableTrip(tripID: "T"), serviceDate: GTFSDate(year: 2026, month: 1, day: 1)))
     }
 
     private let call = StopCall(tripID: "T", stopID: GTFSFixture.stopID, arrival: 0, departure: 0, stopSequence: 10)
